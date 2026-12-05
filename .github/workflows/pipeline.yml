@@ -1,0 +1,48 @@
+name: Pipeline
+on: [push, pull_request]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download file
+        uses: actions/checkout@v4
+      
+      - name: run HTML
+        run: npx --yes htmlhint index.html
+
+      - name: Buld container
+        run: docker build -t test-image .
+
+      - name: Run container
+        run: docker run -d --name smoke -p 8080:80 test-image
+
+      - name: Smoke test container
+        if: always()
+          sleep 3
+          curl -s http://localhost:8080 | grep "Holo-C0de"
+          echo "OK"
+
+release:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository }}:latest
