@@ -50,4 +50,4 @@ jobs:
         with:
           context: .
           push: true
-          tags: ghcr.io/holo-c0de/ci-cd-lab:latest
+          tags: ghcr.io/holo-c0de/ci-cd_lab:latest
